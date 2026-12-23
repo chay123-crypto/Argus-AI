@@ -113,7 +113,7 @@ EXAMPLE:
 ## 90 Days"""
     max_attempts=3
     for attempt in range(max_attempts):
-        report=llm.bind(max_tokens=3000).invoke(prompt).content
+        report=llm.invoke(prompt).content
         word_count = len(report.split())
         print(f"Attempt {attempt+1}: {word_count} words")
         

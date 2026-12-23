@@ -385,6 +385,6 @@ OUTPUT:
     "overall": "<Strong/Moderate/Weak>: <one sentence justification>"
   }}
 }}"""
-    response=llm.bind(max_tokens=2048).invoke(prompt)
+    response=llm.invoke(prompt)
     return safe_parse(response.content)
 
