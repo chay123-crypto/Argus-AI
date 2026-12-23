@@ -59,6 +59,11 @@ async def workflow_runner(job_id: str, filepath: str):
                 print("[COMPLETE] No more nodes - workflow finished")
                 break
 
+            if state and isinstance(state.values, dict) and state.values.get("error"):
+                result = state.values
+                print(f"[ERROR] Stopping workflow early due to node error: {result.get('error')}")
+                break
+
             if "check_report" in next_nodes:
                 print("[PAUSE] Waiting at check_report")
                 jobs[job_id]["status"] = "pending_report"
@@ -157,7 +162,8 @@ async def analyze(data:UploadFile=File(...)):
         "chat_history":[]
     }
 
-    FILEPATH=f"uploads/{data.filename}"
+    safe_name=os.path.basename(data.filename) or "upload.csv"
+    FILEPATH=f"uploads/{job_id}_{safe_name}"
     async with aiofiles.open(FILEPATH,"wb") as buffer:
         await buffer.write(await data.read())
     
