@@ -37,6 +37,7 @@ def safe_parse(text):
         elif isinstance(obj, list):
             return [unescape(i) for i in obj]
         return obj
+    text=re.sub(r'<think>.*?</think>', '', text, flags=re.DOTALL)
     text=re.sub(r'```(?:json)?\s*', '', text).strip()
     try:
         return unescape(json.loads(text))

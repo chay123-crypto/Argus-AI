@@ -17,7 +17,7 @@ _oss_fast = ChatGroq(
     model=GROQ_HEAVY_MODEL,
     groq_api_key=_api_key,
     temperature=TEMPERATURE,
-    max_tokens=600,
+    max_tokens=1024,
 )
 
 # Heavy synthesis tasks (data analyst, causal reasoning, 800-900 word report)
@@ -25,7 +25,7 @@ _oss_heavy = ChatGroq(
     model=GROQ_HEAVY_MODEL,
     groq_api_key=_api_key,
     temperature=TEMPERATURE,
-    max_tokens=1600,
+    max_tokens=4096,
 )
 _qwen_fallback = ChatGroq(
     model=GROQ_MODEL,
