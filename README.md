@@ -75,7 +75,7 @@ CSV → Profiler → Domain Analyser → PII Anonymiser → Statistical Analyser
 
 If revision is requested at either approval gate, the graph routes back to regenerate that specific stage with the user's feedback incorporated — it doesn't restart the whole pipeline.
 
-**LLM routing:** Cerebras (`gpt-oss-120b`) is the primary model with automatic fallback to Groq (`qwen/qwen3.8-27b`) via LangChain's `.with_fallbacks()`. A separate fallback chain uses `llama-3.1-8b-instant` for lighter tasks like the chatbot. A rate limit or outage on one provider doesn't kill the run. All LLM-calling functions are wrapped in a custom retry decorator (3 attempts, exponential backoff) on top of the model-level fallback.
+**LLM routing:** Uses Groq via LangChain's `.with_fallbacks()` across two models: `openai/gpt-oss-120b` (`max_tokens=4096`) is primary for heavy synthesis (`data_analyst`, `causal_reasoning`, `report_maker`) with fallback to `qwen/qwen3.8-27b` (`max_tokens=950`), while `qwen/qwen3.8-27b` is primary for light JSON tasks (`fast_llm`: domain, PII, search queries, plot selection) and the follow-up chatbot (`chat_llm`) with fallback to `openai/gpt-oss-120b`. All LLM-calling functions are wrapped in a custom retry decorator (3 attempts, exponential backoff) on top of the model-level fallback.
 
 **LLM caching:** All LLM calls are cached in a local SQLite database (`cache/cache.db`) via LangChain's `SQLiteCache`. Identical prompts on repeated runs return instantly without hitting the API.
 
@@ -122,7 +122,7 @@ If AWS credentials are not configured, the system gracefully falls back to servi
 
 ## Stack
 
-**Backend:** FastAPI · LangGraph · LangChain · Cerebras · Groq · Tavily · Plotly · pdfkit (wkhtmltopdf) · `cryptography` (Fernet) · LangSmith · pandas/numpy/scipy/statsmodels · boto3 (AWS S3)
+**Backend:** FastAPI · LangGraph · LangChain · Groq · Tavily · Plotly · pdfkit (wkhtmltopdf) · `cryptography` (Fernet) · LangSmith · pandas/numpy/scipy/statsmodels · boto3 (AWS S3)
 
 **Frontend:** Vanilla JS · Tailwind CSS · HTML — served as static files directly from FastAPI, no separate frontend server or build step
 
@@ -146,8 +146,7 @@ LangSmith tracing is wired in via `@traceable` decorators on every LLM-calling f
 
 | Secret | Purpose |
 |---|---|
-| `CEREBRAS_API_KEY` | Primary LLM provider |
-| `GROQ_API_KEY` | Fallback LLM provider |
+| `GROQ_API_KEY` | Primary LLM provider |
 | `LANGCHAIN_API_KEY` | LangSmith tracing |
 | `TAVILY_API_KEY` | Web search |
 | `AWS_ACCESS_KEY_ID` | S3 upload authentication |
@@ -165,7 +164,7 @@ LangSmith tracing is wired in via `@traceable` decorators on every LLM-calling f
 - **Single flat table** — no multi-table or relational joins
 - **In-memory job state** — job tracking lives in a Python dict in the FastAPI process; restarting the server loses in-flight jobs (completed jobs are safe in S3), and this doesn't scale past a single worker
 - **English-only** — domain detection and report generation assume English column names and content
-- **LLM throughput** — large CSVs with many statistical findings can approach Cerebras/Groq free-tier rate limits; the retry + fallback logic absorbs most of this, but very large files may still be slow
+- **LLM throughput** — large CSVs with many statistical findings can approach Groq free-tier rate limits; the retry + fallback logic absorbs most of this, but very large files may still be slow
 - **Domain list is fixed** — the LLM classifies into one of nine predefined domains (or a free-text "other" subdomain); it doesn't learn new domain categories over time
 - **S3 presigned URL expiry** — download links expire after ~2.7 hours; after that the user would need to re-run the pipeline
 
@@ -174,14 +173,13 @@ LangSmith tracing is wired in via `@traceable` decorators on every LLM-calling f
 ## Run Locally
 
 ```bash
-git clone https://github.com/chay123-crypto/ArgusAI.git
-cd ArgusAI
+git clone https://github.com/chay123-crypto/Argus-AI.git
+cd Argus-AI
 pip install -r requirements.txt
 ```
 
 Set environment variables (or use a `.env` file):
 ```
-CEREBRAS_API_KEY=your_key
 GROQ_API_KEY=your_key
 LANGCHAIN_API_KEY=your_key
 TAVILY_API_KEY=your_key
@@ -197,7 +195,7 @@ AWS_REGION=ap-south-1
 
 Run:
 ```bash
-uvicorn app:app --reload
+uvicorn app:app --reload --port 7860
 ```
 
 Then open `http://localhost:7860`.
@@ -221,7 +219,7 @@ Then open `http://localhost:7860`.
 ├── evaluation.py       # 6-dimension eval framework for pipeline output quality
 ├── chatbot.py          # Post-analysis follow-up chatbot using pipeline output as context
 ├── helper.py            # Shared utilities — retry decorator, JSON-safe parsing, formatting helpers
-├── llm.py              # LLM client setup — Cerebras primary, Groq fallback, SQLite response cache
+├── llm.py              # LLM client setup — Groq dual-model routing (gpt-oss-120b & qwen3.8-27b), SQLite response cache
 ├── config.py            # Model names, API key loading, retry config, dashboard color palettes
 ├── templates/           # Frontend — index.html, Tailwind/JS, sample CSV
 └── architecture/        # Pipeline diagram
