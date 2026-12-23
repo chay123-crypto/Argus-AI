@@ -160,18 +160,36 @@ Example: ['EmployeeName', 'OperatorID', 'CustomerEmail']
 @traceable(name='search_queries')
 @retry(max_attempts=3,delay=3,backoff=3,exceptions=(Exception,))
 def search_queries(llm,domain,internal_findings): 
+    if isinstance(internal_findings, list):
+        if internal_findings and isinstance(internal_findings[0], dict) and (
+            'critical_issues' in internal_findings[0] or 'investigation_focus' in internal_findings[0]
+        ):
+            internal_findings = internal_findings[0]
+        else:
+            internal_findings = {'critical_issues': internal_findings, 'investigation_focus': []}
+    elif not isinstance(internal_findings, dict):
+        internal_findings = {}
+    if isinstance(domain, list):
+        domain = domain[0] if domain and isinstance(domain[0], dict) else {'Domain': 'General'}
     focus=internal_findings.get('investigation_focus', [])
+    if not isinstance(focus, list):
+        focus = [focus] if focus else []
     print("Focus:",focus)
     issues=internal_findings.get('critical_issues', [])
+    if not isinstance(issues, list):
+        issues = [issues] if issues else []
     print("issues:",issues)
     issue_details = []
     for i, issue in enumerate(issues): 
-        issue_details.append(f"""
+        if isinstance(issue, dict):
+            issue_details.append(f"""
   - Issue {i+1}: {issue.get('issue', 'Unknown')}
   - Severity: {issue.get('severity', 'Unknown')}
   - Evidence: {issue.get('evidence', 'Unknown')}
   - Why it matters: {issue.get('potential_harm', 'Unknown')}
 """)
+        else:
+            issue_details.append(f"\n  - Issue {i+1}: {issue}\n")
     prompt=f"""You are a business research analyst tasked with generating highly specific web search queries.
 CONTEXT:
 Your goal is to find ROOT CAUSES and PRACTICAL EXPLANATIONS for these specific data quality issues:
