@@ -11,7 +11,9 @@ from crypto import decryption
 @retry(max_attempts=3,delay=3,backoff=3,exceptions=(Exception,))
 def report_maker(llm, key, mapping_log, reasoning, internal_finding, domain, feedback=None):
     decrypt_map = decryption(key, mapping_log)
-    domain_label=domain['Domain']
+    if isinstance(domain, list):
+        domain = domain[0] if domain and isinstance(domain[0], dict) else {'Domain': 'General'}
+    domain_label=domain.get('Domain', 'General') if isinstance(domain, dict) else 'General'
     if domain_label=='other' and domain.get('Subdomain',"NIL"):
         domain_label=f"other ({domain['Subdomain']})"
     

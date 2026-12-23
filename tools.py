@@ -193,7 +193,7 @@ def search_queries(llm,domain,internal_findings):
     prompt=f"""You are a business research analyst tasked with generating highly specific web search queries.
 CONTEXT:
 Your goal is to find ROOT CAUSES and PRACTICAL EXPLANATIONS for these specific data quality issues:
--DOMAIN: {domain['Domain']}
+-DOMAIN: {domain.get('Domain', 'General')}
 
 CRITICAL ISSUES TO RESEARCH:
 {''.join(issue_details)}
@@ -295,6 +295,15 @@ def web_search(queries):
 @traceable(name='causal_reasoning')
 @retry(max_attempts=3,delay=3,backoff=3,exceptions=(Exception,))
 def causal_reasoning(llm,domain_info,interpreted_findings,cleaned_results):
+    if isinstance(interpreted_findings, list):
+        if interpreted_findings and isinstance(interpreted_findings[0], dict) and (
+            'critical_issues' in interpreted_findings[0] or 'root_cause_hypotheses' in interpreted_findings[0]
+        ):
+            interpreted_findings = interpreted_findings[0]
+        else:
+            interpreted_findings = {'critical_issues': interpreted_findings, 'root_cause_hypotheses': [], 'executive_summary': []}
+    elif not isinstance(interpreted_findings, dict):
+        interpreted_findings = {}
     internal={
         'critical_issues':interpreted_findings.get('critical_issues',[]),
         'root_cause_hypotheses':interpreted_findings.get('root_cause_hypotheses',[]),
