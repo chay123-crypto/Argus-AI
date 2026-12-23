@@ -7,7 +7,7 @@ import io
 from helper import clean_report
 import pandas as pd
 from tools import run_profiler,domain_analyser,search_queries,web_search,causal_reasoning
-from llm import llm
+from llm import llm, fast_llm
 from visuals import deciding_plots,build_dashboard
 from report import report_generator,report_maker
 from stats import data_analyst,data_analysis
@@ -29,7 +29,7 @@ def node_analyser(state:AgentState):
         return {}
     try:
         profiler=json.loads(state['profiler'])
-        domain,key_cols=domain_analyser(llm,profiler)
+        domain,key_cols=domain_analyser(fast_llm,profiler)
         return {'domain_info':json.dumps(domain,default=str),'key_cols':json.dumps(key_cols,default=str)}
     except Exception as e:
         print(f'Pipeline aborted at node 2 due to {e}')
@@ -41,7 +41,7 @@ def node_anonymiser(state:AgentState):
     try:
         profiler=json.loads(state['profiler'])
         df=pd.read_json(io.StringIO(state['df']), orient='records')
-        mapping_log,anonymized_df,key=anonymiser(llm,profiler,df)
+        mapping_log,anonymized_df,key=anonymiser(fast_llm,profiler,df)
         print("PII COLUMNS DETECTED:", list(mapping_log.keys()))
         return {'mapping_log':json.dumps(mapping_log, default=str),'anonymized_df':anonymized_df.to_json(orient='records'),'key':key}
     except Exception as e:
@@ -69,7 +69,7 @@ def node_query(state:AgentState):
     try:
         domain=json.loads(state['domain_info'])
         internal_findings=json.loads(state['interpreted_findings'])
-        queries=search_queries(llm,domain,internal_findings)
+        queries=search_queries(fast_llm,domain,internal_findings)
         return {'search_queries':json.dumps(queries, default=str)}
     except Exception as e:
         print(f'Pipeline aborted at node 5 due to {e}')
@@ -125,7 +125,7 @@ def node_plotdecider(state:AgentState):
         feedback=state.get('dashboard_feedback',None)
         columns=df.columns.to_list()
         findings=json.loads(state['raw_findings'])
-        charts=deciding_plots(llm,df,findings,columns,key_cols,feedback)
+        charts=deciding_plots(fast_llm,df,findings,columns,key_cols,feedback)
         return {'charts':json.dumps(charts, default=str)}
     except Exception as e:
         print(f'Pipeline aborted at node 9 due to {e}')

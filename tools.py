@@ -26,7 +26,7 @@ def run_profiler(filepath):
 
     for col in list(df.columns):
         if df[col].dtype==object:
-            converted=pd.to_datetime(df[col],errors="coerce",infer_datetime_format=True)
+            converted=pd.to_datetime(df[col],errors="coerce")
             if converted.notna().mean()>0.6: 
                 likely_dates.append(col)
                 continue

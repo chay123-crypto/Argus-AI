@@ -1,22 +1,58 @@
-from langchain_cerebras import ChatCerebras
 from langchain_groq import ChatGroq
 from langchain_core.globals import set_llm_cache
 from langchain_community.cache import SQLiteCache
-from config import CEREBRAS_MODEL,GROQ_MODEL,CACHE_PATH,TEMPERATURE
+from config import GROQ_HEAVY_MODEL, GROQ_MODEL, CACHE_PATH, TEMPERATURE
 import os
 
-cerebras_llm=ChatCerebras(
-    model=CEREBRAS_MODEL,
-    cerebras_api_key=os.environ["CEREBRAS_API_KEY"],temperature=TEMPERATURE,max_tokens=2048)
+_api_key = os.environ.get("GROQ_API_KEY", "")
 
-fallback_llm=ChatGroq(
-    model="llama-3.1-8b-instant",
-    groq_api_key=os.environ.get("GROQ_API_KEY", ""),temperature=TEMPERATURE,max_tokens=2048)
+# Light JSON tasks (domain, PII, search queries, plot selection)
+_qwen_fast = ChatGroq(
+    model=GROQ_MODEL,
+    groq_api_key=_api_key,
+    temperature=TEMPERATURE,
+    max_tokens=600,
+)
+_oss_fast = ChatGroq(
+    model=GROQ_HEAVY_MODEL,
+    groq_api_key=_api_key,
+    temperature=TEMPERATURE,
+    max_tokens=600,
+    reasoning_effort="low",
+)
 
-groq_llm=ChatGroq(
-    model=GROQ_MODEL,groq_api_key=os.environ["GROQ_API_KEY"],temperature=TEMPERATURE,max_tokens=2048)
+# Heavy synthesis tasks (data analyst, causal reasoning, 800-900 word report)
+_oss_heavy = ChatGroq(
+    model=GROQ_HEAVY_MODEL,
+    groq_api_key=_api_key,
+    temperature=TEMPERATURE,
+    max_tokens=1600,
+    reasoning_effort="low",
+)
+_qwen_fallback = ChatGroq(
+    model=GROQ_MODEL,
+    groq_api_key=_api_key,
+    temperature=TEMPERATURE,
+    max_tokens=950,
+)
 
-llm=groq_llm.with_fallbacks([cerebras_llm])
-chat_llm=groq_llm.with_fallbacks([fallback_llm])
+# Follow-up chat
+_qwen_chat = ChatGroq(
+    model=GROQ_MODEL,
+    groq_api_key=_api_key,
+    temperature=TEMPERATURE,
+    max_tokens=800,
+)
+_oss_chat = ChatGroq(
+    model=GROQ_HEAVY_MODEL,
+    groq_api_key=_api_key,
+    temperature=TEMPERATURE,
+    max_tokens=800,
+    reasoning_effort="low",
+)
+
+fast_llm = _qwen_fast.with_fallbacks([_oss_fast])
+llm = _oss_heavy.with_fallbacks([_qwen_fallback])
+chat_llm = _qwen_chat.with_fallbacks([_oss_chat])
 
 set_llm_cache(SQLiteCache(database_path=CACHE_PATH))

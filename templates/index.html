@@ -211,22 +211,29 @@ transition-all duration-200">
     selectedFile = file;
     dropLabel.textContent = "✔ " + file.name;
   }
+  let isUploading = false;
   async function startAnalysis() {
+    if (isUploading) return;
     if (!selectedFile) {
       alert("Only csv files!!");
       return;
     }
-    updateStepUI("uploading");
-    const fd = new FormData();
-    fd.append("data", selectedFile)
-    const res = await fetch(`${API}/upload`, {
-      method: "POST",
-      body: fd
-    });
-    const data = await res.json();
-    jobid = data.job_id;
-    show("processing-screen");
-    pollStatus();
+    isUploading = true;
+    try {
+      updateStepUI("uploading");
+      const fd = new FormData();
+      fd.append("data", selectedFile)
+      const res = await fetch(`${API}/upload`, {
+        method: "POST",
+        body: fd
+      });
+      const data = await res.json();
+      jobid = data.job_id;
+      show("processing-screen");
+      pollStatus();
+    } finally {
+      isUploading = false;
+    }
   }
   async function pollStatus() {
     if (interval) clearInterval(interval);

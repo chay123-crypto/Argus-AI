@@ -8,6 +8,7 @@ CACHE_PATH = "cache/cache.db"
 
 CEREBRAS_MODEL="gpt-oss-120b"
 GROQ_MODEL="qwen/qwen3.8-27b"
+GROQ_HEAVY_MODEL="openai/gpt-oss-120b"
 TEMPERATURE=0.2
 MAX_HISTORY=10
 
@@ -27,7 +28,7 @@ if os.environ.get("AWS_ACCESS_KEY_ID"):
 if os.environ.get("AWS_SECRET_ACCESS_KEY"):
     os.environ["AWS_SECRET_ACCESS_KEY"] = os.environ.get("AWS_SECRET_ACCESS_KEY")
 
-RETRY_TIMEOUT: int=3
+RETRY_TIMEOUT: int=10
 RETRY_MAX_ATTEMPTS: int=3
 RETRY_BACKOFF: float=3
 
